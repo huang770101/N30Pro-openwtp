@@ -1,0 +1,25 @@
+name: Build OpenWrt 25.12 (Factory)
+
+on:
+  workflow_dispatch: # 手动触发
+  # 如需每次 push 自动编译，可打开下方注释
+  # push:
+  # branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # 若想修改默认 tag 或 TTL，可在这里直接覆盖
+      OPENWRT_TAG: v25.12.0      # 官方 25.12 tag
+      TTL_VALUE: 64               # 您原来脚本里使用的 TTL（可随意）
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # 拉取整个仓库（包括 .config、feeds.conf.default、build.sh）
+          fetch-depth: 1
+
+      - name: Install build dependencies
+       
+...(truncated)...
