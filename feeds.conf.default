@@ -1,5 +1,3 @@
-# 只保留官方 core feeds（不包含 PassWall、FRPC、BBR）
 src-git packages  https://github.com/openwrt/packages.git
 src-git luci      https://github.com/openwrt/luci.git
 src-git routing   https://github.com/openwrt-routing/packages.git
-src-git telephony https://github.com/openwrt-telephony/packages.git
