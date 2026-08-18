@@ -1,25 +1,68 @@
 name: Build OpenWrt 25.12 (Factory)
 
+# 触发方式：手动（workflow_dispatch）或（如果需要）每次 push
 on:
-  workflow_dispatch: # 手动触发
-  # 如需每次 push 自动编译，可打开下方注释
+  workflow_dispatch:          # 手动触发
+  # 如需每次 push 自动编译，可打开下面的注释
   # push:
-  # branches: [ main ]
+  #   branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    # 下面这几个 env 变量可以在工作流里直接覆盖（比如在 UI 中改值）
     env:
-      # 若想修改默认 tag 或 TTL，可在这里直接覆盖
-      OPENWRT_TAG: v25.12.0      # 官方 25.12 tag
-      TTL_VALUE: 64               # 您原来脚本里使用的 TTL（可随意）
+      OPENWRT_TAG: v25.12.0   # 官方 25.12 Tag（默认）
+      TTL_VALUE: 64           # 您原来脚本里使用的 TTL，可随意修改
+
     steps:
+      # -------------------------------------------------
+      # 1️⃣ Checkout 仓库（包括 .config、feeds、build.sh 等）
+      # -------------------------------------------------
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          # 拉取整个仓库（包括 .config、feeds.conf.default、build.sh）
-          fetch-depth: 1
+          fetch-depth: 1   # 完整拉取仓库内容
 
+      # -------------------------------------------------
+      # 2️⃣ 安装编译所需的系统依赖
+      # -------------------------------------------------
       - name: Install build dependencies
-       
-...(truncated)...
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential libncurses5-dev libncursesw5-dev \
+            zlib1g-dev gawk git gettext libssl-dev xsltproc wget unzip \
+            python3 time clang bison flex libelf-dev bc
+
+      # -------------------------------------------------
+      # 3️⃣ 缓存 OpenWrt 下载目录、编译缓存（可显著加速后续编译）
+      # -------------------------------------------------
+      - name: Cache OpenWrt download / staging / build directories
+        uses: actions/cache@v3
+        with:
+          path: |
+            ${{ github.workspace }}/openwrt/dl
+            ${{ github.workspace }}/openwrt/staging_dir
+            ${{ github.workspace }}/openwrt/build_dir
+          # 缓存键：Tag + feeds + .config 内容的 hash
+          key: openwrt-${{ env.OPENWRT_TAG }}-${{ hashFiles('feeds.conf.default', '.config') }}
+
+      # -------------------------------------------------
+      # 4️⃣ 运行我们在仓库根目录准备的 build.sh
+      # -------------------------------------------------
+      - name: Run OpenWrt build script
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      # -------------------------------------------------
+      # 5️⃣ 上传编译产物（factory 镜像）为 GitHub Artifact
+      # -------------------------------------------------
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openwrt-factory-${{ env.OPENWRT_TAG }}
+          path: output/
+          retention-days: 30   # 产物保留天数，可自行修改
